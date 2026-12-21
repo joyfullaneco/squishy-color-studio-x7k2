@@ -131,7 +131,12 @@ $('undo').onclick=()=>{if(S.undo.length){cx.putImageData(S.undo.pop(),0,0);persi
 $('clear').onclick=()=>{snap();cx.fillStyle='#fff';cx.fillRect(0,0,W,H);store.del('sq-'+S.cur.id);store.del('sq-th-'+S.cur.id);toast('Fresh page!')};
 $('save').onclick=()=>{const m=merged();const name=S.cur.title.replace(/[^a-z0-9]+/gi,'-')+'.png';
   const go=u=>{const a=document.createElement('a');a.download=name;a.href=u;document.body.appendChild(a);a.click();a.remove();toast('Picture saved')};
-  if(m.toBlob)m.toBlob(b=>{const u=URL.createObjectURL(b);go(u);setTimeout(()=>URL.revokeObjectURL(u),4000)},'image/png');else go(m.toDataURL('image/png'))};
+  const dl=()=>{if(m.toBlob)m.toBlob(b=>{const u=URL.createObjectURL(b);go(u);setTimeout(()=>URL.revokeObjectURL(u),4000)},'image/png');else go(m.toDataURL('image/png'))};
+  let file=null;
+  try{if(navigator.share&&navigator.canShare&&window.matchMedia&&matchMedia('(pointer:coarse)').matches){
+    const d=m.toDataURL('image/png');const bin=atob(d.split(',')[1]);const u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    const f=new File([u8],name,{type:'image/png'});if(navigator.canShare({files:[f]}))file=f}}catch(e){file=null}
+  if(file){navigator.share({files:[file]}).then(()=>toast('Picture saved')).catch(e=>{if(!e||e.name!=='AbortError')dl()})}else dl()};
 
 function doFill(x,y){x=Math.floor(x);y=Math.floor(y);if(x<0||y<0||x>=W||y>=H||!S.wall)return;const reg=floodRegion(S.wall,W,H,x,y);if(!reg)return;snap();const im=cx.getImageData(0,0,W,H);paint(im.data,reg,hex(S.color));cx.putImageData(im,0,0);persist()}
 
